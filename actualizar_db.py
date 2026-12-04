@@ -6,7 +6,7 @@ pepecono (encendido 24/7, con la música en disco local) es el único que
 escribe la db: envuelve db_creator.py (que ejecuta los scripts de db/ con su
 configuración de config/config_database_creator.json), deja una instantánea en
 la carpeta de Syncthing "mfuzz-db" (solo se reemplaza si la db pasa
-quick_check), la despliega para los contenedores de repeat-one y Syncthing la
+quick_check), la despliega para los contenedores de tumtumpa y Syncthing la
 lleva al PC. En el PC el mismo script lanza las actualizaciones en pepecono por
 ssh y, con la app cerrada, instala la última instantánea («traer», lo hace
 boot.sh al arrancar).
@@ -55,12 +55,12 @@ EN_SERVIDOR = socket.gethostname() == "pepe-cono"
 REPO_SERVIDOR = "/home/pepe/gits/pollo/music-fuzzy"
 REPO_PC = "/home/huan/gits/pollo/music-fuzzy"
 # Carpeta Syncthing "mfuzz-db": pepecono la envía, el PC solo la recibe
-SNAPSHOT_SERVIDOR = "/home/pepe/contenedores/repeat-one/data/mfuzz-db/musica_local.sqlite"
+SNAPSHOT_SERVIDOR = "/home/pepe/contenedores/tumtumpa/data/mfuzz-db/musica_local.sqlite"
 if EN_SERVIDOR:
     SNAPSHOT = Path(SNAPSHOT_SERVIDOR)
 else:
     SNAPSHOT = ROOT / "db/sqlite/sync/musica_local.sqlite"
-# Despliega la instantánea en la ruta que montan :ro los contenedores de repeat-one
+# Despliega la instantánea en la ruta que montan :ro los contenedores de tumtumpa
 DEPLOY = Path.home() / "Scripts/mfuzz_db_deploy.sh"
 DEPLOY_LOG = Path.home() / "Scripts/.content/logs/mfuzz_db_deploy.log"
 # En el PC: mtime de la última instantánea instalada en DB
@@ -223,9 +223,9 @@ def exportar() -> bool:
 
 
 def desplegar() -> bool:
-    """Despliega la instantánea para los contenedores de repeat-one (los
+    """Despliega la instantánea para los contenedores de tumtumpa (los
     reinicia solo si cambió)."""
-    print("🚀 Desplegando para los contenedores de repeat-one…")
+    print("🚀 Desplegando para los contenedores de tumtumpa…")
     exportada = int(SNAPSHOT.stat().st_mtime)
     DEPLOY_LOG.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(f"{DEPLOY} --esperar {exportada} 2>&1 | tee -a {DEPLOY_LOG}", shell=True)
