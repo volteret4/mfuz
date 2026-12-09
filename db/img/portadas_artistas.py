@@ -11,6 +11,10 @@ import sys
 import json
 import time
 import sqlite3
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base.db_connection import apply_pragmas
 import logging
@@ -131,7 +135,7 @@ SPOTIFY_RATE_LIMIT = 0.2  # 0.2 segundos entre solicitudes para Spotify
 
 # Primero, añade las constantes para las APIs adicionales
 DISCOGS_API_BASE = "https://api.discogs.com"
-LASTFM_API_BASE = "https://ws.audioscrobbler.com/2.0"
+LASTFM_API_BASE = LASTFM_API_URL
 
 # Añade estas clases después de la clase SpotifyAPI
 

@@ -32,6 +32,10 @@ from datetime import datetime, timedelta
 
 import requests
 
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base.db_connection import apply_pragmas  # noqa: E402
 
@@ -195,7 +199,7 @@ class Generos:
     def lastfm(self, album):
         if not self.lastfm_key:
             return None
-        data = self._get("lastfm", "https://ws.audioscrobbler.com/2.0/", params={
+        data = self._get("lastfm", LASTFM_API_URL, params={
             "method": "album.gettoptags", "artist": album["artist"], "album": album["name"],
             "autocorrect": 1, "api_key": self.lastfm_key, "format": "json"})
         if data is ERROR:

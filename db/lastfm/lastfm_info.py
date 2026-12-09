@@ -4,6 +4,10 @@ import sys
 import json
 import time
 import sqlite3
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base.db_connection import apply_pragmas
 import requests
@@ -368,7 +372,7 @@ def obtener_info_artista(artist_name, mbid, lastfm_api_key):
     print(f"Consultando Last.fm para artista: {artist_name}")
     
     try:
-        response = obtener_con_reintentos('http://ws.audioscrobbler.com/2.0/', params)
+        response = obtener_con_reintentos(LASTFM_API_URL, params)
         
         if not response or response.status_code != 200:
             print(f"Error al obtener información para {artist_name}: {response.status_code if response else 'Sin respuesta'}")
@@ -456,7 +460,7 @@ def obtener_info_album(album_name, artist_name, mbid, lastfm_api_key):
     print(f"Consultando Last.fm para álbum: {album_name} de {artist_name}")
     
     try:
-        response = obtener_con_reintentos('http://ws.audioscrobbler.com/2.0/', params)
+        response = obtener_con_reintentos(LASTFM_API_URL, params)
         
         if not response or response.status_code != 200:
             print(f"Error al obtener información para álbum {album_name}: {response.status_code if response else 'Sin respuesta'}")
@@ -544,7 +548,7 @@ def obtener_info_cancion(track_name, artist_name, mbid, lastfm_api_key):
     print(f"Consultando Last.fm para canción: {track_name} de {artist_name}")
     
     try:
-        response = obtener_con_reintentos('http://ws.audioscrobbler.com/2.0/', params)
+        response = obtener_con_reintentos(LASTFM_API_URL, params)
         
         if not response or response.status_code != 200:
             print(f"Error al obtener información para canción {track_name}: {response.status_code if response else 'Sin respuesta'}")
@@ -1023,7 +1027,7 @@ def verificar_api_key(lastfm_api_key):
     }
     
     try:
-        respuesta = requests.get('http://ws.audioscrobbler.com/2.0/', params=params)
+        respuesta = requests.get(LASTFM_API_URL, params=params)
         
         # Una API key incorrecta debería devolver un error 403 o un mensaje de error en JSON
         if respuesta.status_code == 403:
