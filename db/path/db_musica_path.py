@@ -1274,11 +1274,21 @@ class MusicLibraryManager:
             }
             pending_files = []
             first_file_in_folder = {}
+            empty_files = []
             for file_path in self._rglob('*'):
                 if file_path.suffix.lower() not in self.supported_formats:
                     continue
-                first_file_in_folder.setdefault(str(file_path.parent), file_path)
                 abs_path = str(file_path.absolute())
+                try:
+                    # Archivos de 0 bytes (descargas a medias): no tienen nada que
+                    # leer. Se avisa una vez con WARNING en vez de un ERROR por
+                    # archivo cada noche
+                    if os.path.getsize(file_path) == 0:
+                        empty_files.append(abs_path)
+                        continue
+                except OSError:
+                    pass
+                first_file_in_folder.setdefault(str(file_path.parent), file_path)
                 try:
                     last_modified = datetime.fromtimestamp(os.path.getmtime(file_path))
                     existing_record = known_songs.get(abs_path)
@@ -1306,6 +1316,11 @@ class MusicLibraryManager:
                     error_files += 1
                     error_logger.error(f"File processing error {abs_path}: {str(e)}")
             
+            if empty_files:
+                self.logger.warning(
+                    f"{len(empty_files)} archivos vacíos (0 bytes), se omiten; "
+                    f"¿descarga a medias?: " + "; ".join(empty_files[:10])
+                    + (" …" if len(empty_files) > 10 else ""))
             self.logger.info(f"Archivos nuevos o modificados: {len(pending_files)}")
             
             # Metadatos de álbum coherentes por carpeta: los del primer archivo de
