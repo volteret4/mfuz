@@ -35,6 +35,8 @@ import lxml
 # APIs específicas
 import pylast
 import musicbrainzngs
+musicbrainzngs.set_hostname(os.environ.get("MB_PROXY", "127.0.0.1:8800"), use_https=False)  # mb_proxy
+musicbrainzngs.set_rate_limit(False)  # el ritmo lo pone mb_proxy
 import discogs_client
 #from googleapiclient.discovery import build
 
@@ -49,6 +51,7 @@ from base.db_connection import apply_pragmas
 from base.discos import (normalizar, discogs_es_el_disco, creditos_discogs, url_bandcamp,
                          leer_pagina_bandcamp, bandcamp_es_el_disco, parecido, artista_coincide,
                          UA_BANDCAMP)
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 
 # Adaptador personalizado para datetime
@@ -1893,12 +1896,12 @@ class MusicLinksManager:
             if mbid:
                 # Buscar por MBID
                 self.logger.info(f"Buscando información en MusicBrainz usando MBID para: {artist_name}")
-                url = f"https://musicbrainz.org/ws/2/artist/{mbid}?inc=release-groups&fmt=json"
+                url = f"{MB_WS}/artist/{mbid}?inc=release-groups&fmt=json"
             else:
                 # Buscar por nombre
                 self.logger.info(f"Buscando información en MusicBrainz para: {artist_name}")
                 query = urllib.parse.quote_plus(artist_name)
-                url = f"https://musicbrainz.org/ws/2/artist/?query={query}&fmt=json"
+                url = f"{MB_WS}/artist/?query={query}&fmt=json"
             
             # Realizar solicitud
             #self.logger.info(f"URL de consulta: {url}")

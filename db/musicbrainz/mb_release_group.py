@@ -12,9 +12,10 @@ from datetime import datetime
 import traceback
 from typing import Dict, List, Optional, Tuple, Any
 import re
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 # MusicBrainz API constants
-MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2"
+MUSICBRAINZ_API_URL = MB_WS
 USER_AGENT = "MyMusicApp/1.0 (your-email@example.com)"
 RATE_LIMIT = 1.1  # seconds between requests
 

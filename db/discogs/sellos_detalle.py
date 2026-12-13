@@ -39,6 +39,8 @@ import requests
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 from base.db_connection import apply_pragmas  # noqa: E402
+import os
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 USER_AGENT = "music-fuzzy/1.0 (+https://github.com/volteret4/mfuz; sellos_detalle)"
 PAUSA_DISCOGS = 1.1
@@ -181,7 +183,7 @@ class Sellos:
         return self._get("dg", f"https://api.discogs.com/{path}", **params)
 
     def mb(self, path, **params):
-        return self._get("mb", f"https://musicbrainz.org/ws/2/{path}", **params)
+        return self._get("mb", f"{MB_WS}/{path}", **params)
 
     # ── qué sellos ───────────────────────────────────────────────────────────
 

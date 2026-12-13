@@ -13,9 +13,10 @@ import traceback
 from bs4 import BeautifulSoup
 from urllib.parse import quote
 import sys
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 # MusicBrainz API base URL
-MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2"
+MUSICBRAINZ_API_URL = MB_WS
 
 # User agent is required by MusicBrainz API
 USER_AGENT = "MyMusicApp/1.0 (frodobolson@disroot.org)"
@@ -1562,7 +1563,7 @@ def fetch_label_by_album(db_path, album_mbid, conn=None):
         time.sleep(1.1)
         
         # Fetch release information from MusicBrainz
-        url = f"https://musicbrainz.org/ws/2/release/{album_mbid}?inc=labels+label-rels&fmt=json"
+        url = f"{MB_WS}/release/{album_mbid}?inc=labels+label-rels&fmt=json"
         headers = {
             'User-Agent': 'YourMusicApp/1.0 (frodobolson@disroot.org)'
         }
@@ -1732,7 +1733,7 @@ def fetch_label_by_mbid(db_path, label_mbid, conn=None):
         time.sleep(1.1)
         
         # Fetch basic label information
-        url = f"https://musicbrainz.org/ws/2/label/{label_mbid}?inc=url-rels+aliases&fmt=json"
+        url = f"{MB_WS}/label/{label_mbid}?inc=url-rels+aliases&fmt=json"
         headers = {
             'User-Agent': 'YourMusicApp/1.0 (frodobolson@disroot.org)'
         }

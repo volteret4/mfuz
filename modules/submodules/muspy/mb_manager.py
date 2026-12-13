@@ -14,6 +14,7 @@ from PyQt6.QtCore import Qt, QThread
 from base_module import PROJECT_ROOT
 from modules.submodules.muspy import progress_utils
 from modules.submodules.muspy.table_widgets import NumericTableWidgetItem, DateTableWidgetItem
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 
 # Nueva clase para rate limiting
@@ -162,6 +163,8 @@ class MusicBrainzManager:
                     # Intentar configurar musicbrainzngs
                     try:
                         import musicbrainzngs
+                        musicbrainzngs.set_hostname(os.environ.get("MB_PROXY", "127.0.0.1:8800"), use_https=False)  # mb_proxy
+                        musicbrainzngs.set_rate_limit(False)  # el ritmo lo pone mb_proxy
                         
                         # Configurar musicbrainzngs
                         musicbrainzngs.set_useragent("MuspyReleasesModule", "1.0")
@@ -349,7 +352,7 @@ class MusicBrainzManager:
                                     # Como fallback, intentar usar la API web directamente
                                     try:
                                         import requests
-                                        rg_url = f"https://musicbrainz.org/ws/2/release-group/{rg}"
+                                        rg_url = f"{MB_WS}/release-group/{rg}"
                                         params = {'fmt': 'json'}
                                         headers = {"User-Agent": "MuspyReleasesModule/1.0"}
                                         
@@ -592,7 +595,7 @@ class MusicBrainzManager:
             total_items = None
             page_num = 1
             
-            base_url = "https://musicbrainz.org/ws/2/release"
+            base_url = MB_WS + "/release"
             headers = {
                 "User-Agent": "MuspyReleasesModule/1.0",
                 "Accept": "application/json"
@@ -1184,7 +1187,7 @@ class MusicBrainzManager:
         
         try:
             # Use the MusicBrainz API to get collection contents
-            url = f"https://musicbrainz.org/ws/2/{entity_type}"
+            url = f"{MB_WS}/{entity_type}"
             
             headers = {
                 "User-Agent": "MuspyReleasesModule/1.0"
@@ -1288,7 +1291,7 @@ class MusicBrainzManager:
             QApplication.processEvents()
             
             # API URL para colecciones
-            base_url = f"https://musicbrainz.org/ws/2/release"
+            base_url = f"{MB_WS}/release"
             headers = {"User-Agent": "MuspyReleasesModule/1.0"}
             
             all_releases = []

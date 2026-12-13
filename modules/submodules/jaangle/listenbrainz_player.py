@@ -18,6 +18,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 from tools.player_manager import PlayerManager
 from base_module import PROJECT_ROOT
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -48,7 +49,7 @@ class ListenBrainzPlayer(QObject):
         
         # Base URLs para APIs
         self.listenbrainz_api_url = "https://api.listenbrainz.org/1/"
-        self.musicbrainz_api_url = "https://musicbrainz.org/ws/2/"
+        self.musicbrainz_api_url = MB_WS + "/"
         self.coverartarchive_api_url = "https://coverartarchive.org/"
         
         # Headers para API requests
@@ -404,7 +405,7 @@ class ListenBrainzPlayer(QObject):
             
             # 2. Alternativa: Consultar directamente MusicBrainz
             # MusicBrainz no requiere autenticación para consultas básicas
-            mb_url = f"https://musicbrainz.org/ws/2/recording/{recording_mbid}?inc=url-rels&fmt=json"
+            mb_url = f"{MB_WS}/recording/{recording_mbid}?inc=url-rels&fmt=json"
             
             mb_response = requests.get(mb_url, headers=headers)
             

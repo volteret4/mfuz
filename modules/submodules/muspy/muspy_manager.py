@@ -6,6 +6,7 @@ import logging
 import subprocess
 
 from PyQt6.QtWidgets import (QMessageBox, QApplication)
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 class MuspyAuthManager:
     def __init__(self,
@@ -147,7 +148,7 @@ class MuspyAuthManager:
                 # Use the MusicBrainz API directly
                 try:
                     import requests
-                    url = "https://musicbrainz.org/ws/2/artist/"
+                    url = MB_WS + "/artist/"
                     params = {
                         "query": f"artist:{artist_name}",
                         "fmt": "json"

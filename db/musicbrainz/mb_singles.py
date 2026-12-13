@@ -41,9 +41,10 @@ import requests
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base.db_connection import apply_pragmas  # noqa: E402
 from base.discos import normalizar  # noqa: E402
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 USER_AGENT = "music-fuzzy/1.0 (+https://github.com/volteret4/mfuz; mb_singles)"
-API = "https://musicbrainz.org/ws/2/"
+API = MB_WS + "/"
 LIMITE = 60         # segundos como mucho por petición
 PAUSA = 1.1          # MusicBrainz: 1 petición por segundo
 EPOCA = 2 * 365      # días antes/después del álbum para ser «su» single

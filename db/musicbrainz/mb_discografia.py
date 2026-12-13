@@ -17,10 +17,11 @@ from pathlib import Path
 from datetime import datetime
 import sys
 import os
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 
 # Configuración de la API de MusicBrainz
-MB_BASE_URL = "https://musicbrainz.org/ws/2"
+MB_BASE_URL = MB_WS
 USER_AGENT = "MusicDiscoveryApp/1.0 (https://github.com/yourusername/musicapp)"
 RATE_LIMIT_DELAY = 1.0  # Segundos entre requests (MusicBrainz recomienda mínimo 1 segundo)
 

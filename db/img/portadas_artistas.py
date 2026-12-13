@@ -36,6 +36,7 @@ from PIL import Image
 import numpy as np
 import cv2
 from functools import lru_cache
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 # Añade esta función para calcular un hash perceptual de las imágenes
 @lru_cache(maxsize=100)
@@ -118,7 +119,7 @@ logging.basicConfig(
 logger = logging.getLogger('artistas_imagenes')
 
 # Constantes para las APIs
-MUSICBRAINZ_API_BASE = "https://musicbrainz.org/ws/2"
+MUSICBRAINZ_API_BASE = MB_WS
 MUSICBRAINZ_COVER_ART = "https://coverartarchive.org"
 SPOTIFY_API_BASE = "https://api.spotify.com/v1"
 USER_AGENT = "MusicArtworkDownloader/1.0 (https://github.com/yourusername/music-art-downloader)"

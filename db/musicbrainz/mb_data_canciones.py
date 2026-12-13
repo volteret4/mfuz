@@ -8,8 +8,9 @@ import time
 import json
 from datetime import datetime
 import argparse
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
-MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2/"
+MUSICBRAINZ_API_URL = MB_WS + "/"
 
 
 # Function to fetch recording relationships from MusicBrainz

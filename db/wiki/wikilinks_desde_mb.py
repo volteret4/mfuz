@@ -14,11 +14,12 @@ from bs4 import BeautifulSoup
 import subprocess
 import time
 import traceback
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 sqlite3.register_adapter(datetime.datetime, lambda dt: dt.isoformat())
 
 # MusicBrainz API constants
-MUSICBRAINZ_API_BASE = "https://musicbrainz.org/ws/2"
+MUSICBRAINZ_API_BASE = MB_WS
 MUSICBRAINZ_USER_AGENT = "MusicLibraryWikipediaUpdater/1.0 (your-email@example.com)"
 # Wikimedia (Wikidata/Wikipedia) responde 403 a User-Agents genéricos como el de
 # python-requests: exige uno que identifique la herramienta y un contacto.
@@ -249,7 +250,7 @@ def extract_wikipedia_url_from_musicbrainz(mb_url, user_agent=None):
         print(f"  {COLOR_BLUE}ID de MusicBrainz extraído: {mb_id}, Tipo: {entity_type}{COLOR_RESET}")
         
         # Preparar endpoint y parámetros para la API de MusicBrainz
-        endpoint = f"https://musicbrainz.org/ws/2/{entity_type}/{mb_id}"
+        endpoint = f"{MB_WS}/{entity_type}/{mb_id}"
         params = {
             "inc": "url-rels",
             "fmt": "json"

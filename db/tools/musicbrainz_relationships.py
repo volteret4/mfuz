@@ -12,6 +12,7 @@ import sys
 from bs4 import BeautifulSoup
 from readability import Document
 import logging
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 # Set up logging
 logging.basicConfig(
@@ -25,7 +26,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Constants
-MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2"
+MUSICBRAINZ_API_URL = MB_WS
 USER_AGENT = "MusicbrainzLinksExtractor/1.0 (your-email@example.com)"  # Replace with your email
 RATE_LIMIT_SLEEP = 1.1  # MusicBrainz requires at least 1 second between requests
 

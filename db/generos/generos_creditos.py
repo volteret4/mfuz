@@ -34,6 +34,7 @@ import requests
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base.db_connection import apply_pragmas  # noqa: E402
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 USER_AGENT = "music-fuzzy/1.0 (generos_creditos)"
 # Fallo de red o del servicio: la fuente queda pendiente, no se marca como consultada
@@ -184,7 +185,7 @@ class Generos:
             fila = self.conn.execute("SELECT genre FROM mb_release_group WHERE album_id = ? AND coalesce(genre, '') <> ''",
                                      (album["id"],)).fetchone()
             return [g.strip() for g in fila[0].split(",") if g.strip()] if fila else None
-        data = self._get("musicbrainz", f"https://musicbrainz.org/ws/2/release/{album['mbid']}",
+        data = self._get("musicbrainz", f"{MB_WS}/release/{album['mbid']}",
                          params={"inc": "release-groups+genres", "fmt": "json"})
         if data is ERROR or not data:
             return data

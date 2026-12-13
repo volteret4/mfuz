@@ -16,6 +16,7 @@ from base.db_connection import apply_pragmas
 import logging
 import requests
 from datetime import datetime
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 
 
@@ -358,7 +359,7 @@ def process_albums(conn, config):
     """Process albums that need MusicBrainz info."""
     # Extract configuration
     limit = config.get('limit', 100)
-    mb_api_url = "https://musicbrainz.org/ws/2"
+    mb_api_url = MB_WS
     user_agent = config.get('user_agent', 'MusicLibraryApp/1.0 (your-email@example.com)')
     use_force_update = force_update or config.get('force_update', False)
     

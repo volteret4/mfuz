@@ -54,6 +54,7 @@ import sys
 # Añadir esta línea después de las importaciones existentes
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 from project_utils import PROJECT_ROOT
+MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 # Configuración para APIs
 DISCOGS_TOKEN = "MJXLYUGuqwXHVONuYZxVWFSXvFmxpdLqauTRcCsP"  # Opcional: añade tu token de Discogs para más requests
@@ -1309,9 +1310,9 @@ def buscar_genero_musicbrainz(titulo, artista, es_album=False):
         
         # URL de búsqueda
         if es_album:
-            url = f"https://musicbrainz.org/ws/2/release?query={query_encoded}&fmt=json&limit=5"
+            url = f"{MB_WS}/release?query={query_encoded}&fmt=json&limit=5"
         else:
-            url = f"https://musicbrainz.org/ws/2/recording?query={query_encoded}&fmt=json&limit=5"
+            url = f"{MB_WS}/recording?query={query_encoded}&fmt=json&limit=5"
         
         print(f"Consultando MusicBrainz: {titulo} - {artista}")
         response = requests.get(url, headers=headers, timeout=10)
@@ -1485,7 +1486,7 @@ def buscar_artista_musicbrainz(artista):
         }
         
         query_encoded = urllib.parse.quote(f'artist:"{artista}"')
-        url = f"https://musicbrainz.org/ws/2/artist?query={query_encoded}&fmt=json&limit=3"
+        url = f"{MB_WS}/artist?query={query_encoded}&fmt=json&limit=3"
         
         print(f"Buscando artista en MusicBrainz: {artista}")
         response = requests.get(url, headers=headers, timeout=10)

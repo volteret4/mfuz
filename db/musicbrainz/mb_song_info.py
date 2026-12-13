@@ -6,6 +6,8 @@ from base.db_connection import apply_pragmas
 import time
 import datetime
 import musicbrainzngs as mb
+mb.set_hostname(os.environ.get("MB_PROXY", "127.0.0.1:8800"), use_https=False)  # mb_proxy
+mb.set_rate_limit(False)  # el ritmo lo pone mb_proxy
 from musicbrainzngs.musicbrainz import WebServiceError
 import json
 import os
