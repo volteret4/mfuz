@@ -1315,7 +1315,7 @@ def buscar_genero_musicbrainz(titulo, artista, es_album=False):
             url = f"{MB_WS}/recording?query={query_encoded}&fmt=json&limit=5"
         
         print(f"Consultando MusicBrainz: {titulo} - {artista}")
-        response = requests.get(url, headers=headers, timeout=10)
+        response = requests.get(url, headers=headers, timeout=600)
         response.raise_for_status()
         
         data = response.json()
@@ -1489,7 +1489,7 @@ def buscar_artista_musicbrainz(artista):
         url = f"{MB_WS}/artist?query={query_encoded}&fmt=json&limit=3"
         
         print(f"Buscando artista en MusicBrainz: {artista}")
-        response = requests.get(url, headers=headers, timeout=10)
+        response = requests.get(url, headers=headers, timeout=600)
         response.raise_for_status()
         
         data = response.json()

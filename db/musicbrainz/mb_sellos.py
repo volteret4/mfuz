@@ -848,7 +848,7 @@ def extract_wikipedia_url_from_musicbrainz(label_mbid):
     
     try:
         print(f"Consultando MusicBrainz para obtener URL de Wikipedia para sello ID: {label_mbid}")
-        response = requests.get(endpoint, headers=headers, timeout=30)
+        response = requests.get(endpoint, headers=headers, timeout=600)
         response.raise_for_status()
         
         # Respetar el límite de tasa de MusicBrainz
@@ -1569,7 +1569,7 @@ def fetch_label_by_album(db_path, album_mbid, conn=None):
         }
         
         try:
-            response = requests.get(url, headers=headers, timeout=30)
+            response = requests.get(url, headers=headers, timeout=600)
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
             print(f"Error fetching album data from MusicBrainz: {e}")
@@ -1739,7 +1739,7 @@ def fetch_label_by_mbid(db_path, label_mbid, conn=None):
         }
         
         try:
-            response = requests.get(url, headers=headers, timeout=30)
+            response = requests.get(url, headers=headers, timeout=600)
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
             print(f"Error fetching label data from MusicBrainz: {e}")

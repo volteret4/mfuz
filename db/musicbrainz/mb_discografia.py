@@ -76,7 +76,7 @@ def make_mb_request(endpoint, params=None):
         # Rate limiting ANTES de la petición para ser más respetuosos
         time.sleep(RATE_LIMIT_DELAY)
         
-        response = requests.get(url, params=params, headers=headers, timeout=30)
+        response = requests.get(url, params=params, headers=headers, timeout=600)
         response.raise_for_status()
         
         return response.json()

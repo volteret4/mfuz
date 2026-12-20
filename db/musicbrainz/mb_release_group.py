@@ -253,7 +253,7 @@ class MusicBrainzReleaseGroups:
         }
         
         try:
-            response = requests.get(url, params=params, headers=headers, timeout=30)
+            response = requests.get(url, params=params, headers=headers, timeout=600)
             response.raise_for_status()
             time.sleep(RATE_LIMIT)  # Respect rate limit
             
@@ -278,7 +278,7 @@ class MusicBrainzReleaseGroups:
         }
         
         try:
-            response = requests.get(url, params=params, headers=headers, timeout=30)
+            response = requests.get(url, params=params, headers=headers, timeout=600)
             response.raise_for_status()
             time.sleep(RATE_LIMIT)  # Respect rate limit
             
