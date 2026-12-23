@@ -51,6 +51,9 @@ from base.db_connection import apply_pragmas
 from base.discos import (normalizar, discogs_es_el_disco, creditos_discogs, url_bandcamp,
                          leer_pagina_bandcamp, bandcamp_es_el_disco, parecido, artista_coincide,
                          UA_BANDCAMP)
+from base.mb_corte import CorteMB
+CORTE_MB = CorteMB()  # si MusicBrainz no responde, se deja de consultar en esta ejecución
+CORTE_MB.instalar_en_musicbrainzngs()
 MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 
@@ -638,6 +641,8 @@ class MusicLinksManager:
                 url, bc_id = self._get_bandcamp_album(artist_name, album_name, mbid)
             except Exception as e:  # sin red: se queda pendiente
                 self.logger.warning(f"Bandcamp: error con «{artist_name} - {album_name}»: {e}")
+                if CORTE_MB.abierto:
+                    break  # los enlaces salen de MusicBrainz
                 continue
             if url is ERROR_RED:
                 continue
@@ -670,6 +675,7 @@ class MusicLinksManager:
         Returns enriched data dict, or None on total failure.
         """
         artist_id, artist_name, current_data = item
+        sin_respuesta = CORTE_MB.sin_respuesta
         try:
             # Discogs: url + aliases + member_of
             discogs_url = current_data.get('discogs_url')
@@ -714,9 +720,9 @@ class MusicLinksManager:
                 try:
                     mb_result = self._get_musicbrainz_artist_info(artist_name)
                     if mb_result:
-                        mb_info['origin'] = mb_result.get('origin', mb_info['origin'])
-                        mb_info['formed_year'] = mb_result.get('formed_year', mb_info['formed_year'])
-                        mb_info['total_albums'] = mb_result.get('total_albums', mb_info['total_albums'])
+                        mb_info['origin'] = mb_result.get('origin') or mb_info['origin']
+                        mb_info['formed_year'] = mb_result.get('formed_year') or mb_info['formed_year']
+                        mb_info['total_albums'] = mb_result.get('total_albums') or mb_info['total_albums']
                 except Exception as e:
                     self.logger.error(f"MusicBrainz info error for {artist_name}: {e}")
 
@@ -735,6 +741,11 @@ class MusicLinksManager:
                         tags = tags_new if tags_new else tags
                 except Exception as e:
                     self.logger.error(f"LastFM error for {artist_name}: {e}")
+
+            if CORTE_MB.sin_respuesta != sin_respuesta:
+                # Con un resultado, el checkpoint lo daría por hecho para siempre
+                self.logger.warning(f"MusicBrainz no respondió para {artist_name}: queda pendiente")
+                return None
 
             return {
                 'artist_id': artist_id,
@@ -1024,6 +1035,7 @@ class MusicLinksManager:
                         lastfm_url = current_data['lastfm_url']
 
                     # ===== MUSICBRAINZ =====
+                    sin_respuesta = CORTE_MB.sin_respuesta
                     if 'musicbrainz' not in self.disabled_services and (current_data['musicbrainz_url'] is None or force_update):
                         try:
                             # Try to get or use existing MBID
@@ -1093,9 +1105,11 @@ class MusicLinksManager:
                         youtube_url = ?, musicbrainz_url = ?, 
                         discogs_url = ?, rateyourmusic_url = ?, producers = ?, 
                         engineers = ?, mastering_engineers = ?, credits = ?, lastfm_url = ?, 
-                        links_updated = ?
+                        links_updated = coalesce(?, links_updated)
                         WHERE id = ?
                     """
+                    # Si MusicBrainz no respondió, no se da por intentado
+                    mb_pendiente = musicbrainz_url is None and CORTE_MB.sin_respuesta != sin_respuesta
                     
                     # Use the values that were set earlier, this ensures we don't overwrite existing data
                     c.execute(update_query, (
@@ -1108,7 +1122,7 @@ class MusicLinksManager:
                         mastering_engineers, 
                         credits, 
                         lastfm_url, 
-                        datetime.now(),  
+                        None if mb_pendiente else datetime.now(),
                         album_id
                     ))
                     conn.commit()
@@ -1299,7 +1313,7 @@ class MusicLinksManager:
                 'format': 'json'
             }
             
-            response = requests.get('https://ws.audioscrobbler.com/2.0/', params=params)
+            response = requests.get('https://ws.audioscrobbler.com/2.0/', params=params, timeout=30)
             
             if response.status_code == 200:
                 data = response.json()
@@ -1415,7 +1429,12 @@ class MusicLinksManager:
                     self.logger.warning(f"Skipping artist with ID {artist_id} - empty or null name")
                     continue
                     
+                sin_respuesta = CORTE_MB.sin_respuesta
                 mbid = self._get_musicbrainz_artist_mbid(artist_name.strip())
+                if CORTE_MB.abierto:
+                    break
+                if CORTE_MB.sin_respuesta != sin_respuesta:
+                    continue  # no se pudo consultar: sin marcar mbid_checked, se reintenta otro día
                 c.execute("UPDATE artists SET mbid = coalesce(?, mbid), mbid_checked = ? WHERE id = ?",
                           (mbid, datetime.now(), artist_id))
                 conn.commit()
@@ -1454,7 +1473,12 @@ class MusicLinksManager:
                     self.logger.warning(f"Skipping album with ID {album_id} - empty or null name")
                     continue
                     
+                sin_respuesta = CORTE_MB.sin_respuesta
                 mbid = self._get_musicbrainz_album_mbid(artist_name.strip(), album_name.strip())
+                if CORTE_MB.abierto:
+                    break
+                if CORTE_MB.sin_respuesta != sin_respuesta:
+                    continue  # no se pudo consultar: sin marcar mbid_checked, se reintenta otro día
                 c.execute("UPDATE albums SET mbid = coalesce(?, mbid), mbid_checked = ? WHERE id = ?",
                           (mbid, datetime.now(), album_id))
                 conn.commit()
@@ -1492,7 +1516,12 @@ class MusicLinksManager:
                     self.logger.warning(f"Skipping song with ID {song_id} - empty or null title/artist")
                     continue
                     
+                sin_respuesta = CORTE_MB.sin_respuesta
                 mbid = self._get_musicbrainz_recording_mbid(artist.strip(), title.strip(), album.strip() if album else None)
+                if CORTE_MB.abierto:
+                    break
+                if CORTE_MB.sin_respuesta != sin_respuesta:
+                    continue  # no se pudo consultar: sin marcar mbid_checked, se reintenta otro día
                 c.execute("UPDATE songs SET mbid = coalesce(?, mbid), mbid_checked = ? WHERE id = ?",
                           (mbid, datetime.now(), song_id))
                 conn.commit()
@@ -1905,7 +1934,7 @@ class MusicLinksManager:
             
             # Realizar solicitud
             #self.logger.info(f"URL de consulta: {url}")
-            response = requests.get(url, headers=headers)
+            response = CORTE_MB.get(url, headers=headers)
             
             # Depuración detallada
             self.logger.info(f"Código de estado: {response.status_code}")
@@ -2012,7 +2041,7 @@ class MusicLinksManager:
                 'lang': lang
             }
             
-            response = requests.get('https://ws.audioscrobbler.com/2.0/', params=params)
+            response = requests.get('https://ws.audioscrobbler.com/2.0/', params=params, timeout=30)
             
             if response.status_code == 200:
                 data = response.json()

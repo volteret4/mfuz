@@ -40,6 +40,7 @@ import shlex
 import socket
 import sqlite3
 import subprocess
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parent
@@ -49,6 +50,10 @@ LOGS = ROOT / "db/sqlite/logs"
 HISTORIAL = ROOT / "db/sqlite/actualizaciones.tsv"
 DESCRIPCIONES = ROOT / "modules/submodules/db/script_descriptions.py"
 CANDADO = ROOT / "db/sqlite/.actualizar_db.lock"
+
+# Tope de una ejecución: menos de 24 h, para que una atascada no retenga el
+# candado cuando toca la del día siguiente (la semanal puede pasar de 8 h)
+MAX_HORAS = 20
 
 SERVIDOR = "pepecono"  # alias ssh
 EN_SERVIDOR = socket.gethostname() == "pepe-cono"
@@ -244,14 +249,29 @@ def ejecutar(lista: list[str], params: list[str]) -> int:
         cmd += ["--params", *params]
     print(f"▶ {len(lista)} scripts · log en {log.relative_to(ROOT)}\n")
     inicio = time.monotonic()
-    with log.open("w") as f:
+    with log.open("w", buffering=1) as f:
         # Sin buffer: si no, por una tubería el log no se escribe hasta el final
         proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
                                 env={**os.environ, "PYTHONUNBUFFERED": "1"})
-        for linea in proc.stdout:
-            sys.stdout.write(linea)
-            f.write(linea)
-        codigo = proc.wait()
+        agotado = threading.Event()
+
+        def cortar():
+            agotado.set()
+            proc.terminate()
+
+        reloj = threading.Timer(MAX_HORAS * 3600, cortar)
+        reloj.daemon = True
+        reloj.start()
+        try:
+            for linea in proc.stdout:
+                sys.stdout.write(linea)
+                sys.stdout.flush()
+                f.write(linea)
+            codigo = proc.wait()
+        finally:
+            reloj.cancel()
+        if agotado.is_set():
+            f.write(f"\nError al ejecutar db_creator: cortado tras {MAX_HORAS} h sin terminar\n")
     minutos = (time.monotonic() - inicio) / 60
     errores = [l for l in log.read_text().splitlines() if l.startswith(("Error al ejecutar", "Error: No se encontró"))]
     with HISTORIAL.open("a") as h:
