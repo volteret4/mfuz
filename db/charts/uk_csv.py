@@ -89,7 +89,14 @@ INDIE_NME_URLS = {
 }
 
 # Configuración para APIs de géneros
-DISCOGS_TOKEN = "MJXLYUGuqwXHVONuYZxVWFSXvFmxpdLqauTRcCsP"  # Opcional: añade tu token de Discogs
+try:
+    from sopsdotenv import load_dotenv  # .env en claro o cifrado con sops
+except ImportError:
+    from dotenv import load_dotenv
+
+load_dotenv()
+
+DISCOGS_TOKEN = os.getenv("DISCOGS_TOKEN", "")  # Opcional: en db/.env, para más peticiones
 MUSICBRAINZ_USER_AGENT = "UKChartsScraper/1.0 (frodobolson@disroot.org)"  # Cambia por tu email
 ultimo_request_discogs = 0
 ultimo_request_musicbrainz = 0
