@@ -57,7 +57,14 @@ from project_utils import PROJECT_ROOT
 MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 # Configuración para APIs
-DISCOGS_TOKEN = "MJXLYUGuqwXHVONuYZxVWFSXvFmxpdLqauTRcCsP"  # Opcional: añade tu token de Discogs para más requests
+try:
+    from sopsdotenv import load_dotenv  # .env en claro o cifrado con sops
+except ImportError:
+    from dotenv import load_dotenv
+
+load_dotenv()
+
+DISCOGS_TOKEN = os.getenv("DISCOGS_TOKEN", "")  # Opcional: en db/.env, para más peticiones
 MUSICBRAINZ_USER_AGENT = "BillboardScraper/1.0 (frodobolson@disroot.org)"  # Cambia por tu email
 ultimo_request_discogs = 0
 ultimo_request_musicbrainz = 0
