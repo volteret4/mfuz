@@ -32,6 +32,10 @@ import urllib.parse
 import traceback
 import lxml
 
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
+
 # APIs específicas
 import pylast
 import musicbrainzngs
@@ -1313,7 +1317,7 @@ class MusicLinksManager:
                 'format': 'json'
             }
             
-            response = requests.get('https://ws.audioscrobbler.com/2.0/', params=params, timeout=30)
+            response = requests.get(LASTFM_API_URL, params=params, timeout=30)
             
             if response.status_code == 200:
                 data = response.json()
@@ -2041,7 +2045,7 @@ class MusicLinksManager:
                 'lang': lang
             }
             
-            response = requests.get('https://ws.audioscrobbler.com/2.0/', params=params, timeout=30)
+            response = requests.get(LASTFM_API_URL, params=params, timeout=30)
             
             if response.status_code == 200:
                 data = response.json()

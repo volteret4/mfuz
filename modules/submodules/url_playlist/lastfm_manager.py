@@ -1,4 +1,7 @@
 import os
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
 import json
 import time
 import threading
@@ -244,7 +247,7 @@ def sync_lastfm_scrobbles_safe(self, show_dialogs=True):
             
             # Hacer la petición de forma segura
             import urllib.parse
-            url = f"https://ws.audioscrobbler.com/2.0/?{urllib.parse.urlencode(params)}"
+            url = f"{LASTFM_API_URL}?{urllib.parse.urlencode(params)}"
             self.log(f"Petición segura a Last.fm: {url}")
             
             import requests
@@ -634,7 +637,7 @@ def sync_lastfm_scrobbles(self, show_dialogs=True):
             
             # Make the request
             try:
-                url = f"https://ws.audioscrobbler.com/2.0/?{urllib.parse.urlencode(params)}"
+                url = f"{LASTFM_API_URL}?{urllib.parse.urlencode(params)}"
                 self.log(f"Making request to Last.fm API: {url}")
                 response = requests.get(url)
                 
@@ -2012,7 +2015,7 @@ def obtener_scrobbles_lastfm(lastfm_username, lastfm_api_key, desde_timestamp=0,
         }
         
         try:
-            response = obtener_con_reintentos('http://ws.audioscrobbler.com/2.0/', params)
+            response = obtener_con_reintentos(LASTFM_API_URL, params)
             
             if not response or response.status_code != 200:
                 error_msg = f"Error al obtener scrobbles: {response.status_code if response else 'Sin respuesta'}"
