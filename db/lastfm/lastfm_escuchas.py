@@ -3,6 +3,10 @@ import sys
 import json
 import time
 import sqlite3
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base.db_connection import apply_pragmas
 import datetime
@@ -357,7 +361,7 @@ def obtener_scrobbles_lastfm(lastfm_username, lastfm_api_key, desde_timestamp=0,
             datos = datos_cache
         else:
             try:
-                respuesta = obtener_con_reintentos('http://ws.audioscrobbler.com/2.0/', params)
+                respuesta = obtener_con_reintentos(LASTFM_API_URL, params)
                 
                 if not respuesta or respuesta.status_code != 200:
                     error_msg = f"Error al obtener scrobbles: {respuesta.status_code if respuesta else 'Sin respuesta'}"
@@ -644,7 +648,7 @@ def verificar_api_key(lastfm_api_key):
     }
     
     try:
-        respuesta = requests.get('http://ws.audioscrobbler.com/2.0/', params=params)
+        respuesta = requests.get(LASTFM_API_URL, params=params)
         
         # Una API key incorrecta debería devolver un error 403 o un mensaje de error en JSON
         if respuesta.status_code == 403:
@@ -723,7 +727,7 @@ def obtener_scrobbles_lastfm(lastfm_username, lastfm_api_key, desde_timestamp=0,
             datos = datos_cache
         else:
             try:
-                respuesta = obtener_con_reintentos('http://ws.audioscrobbler.com/2.0/', params)
+                respuesta = obtener_con_reintentos(LASTFM_API_URL, params)
                 
                 if not respuesta or respuesta.status_code != 200:
                     error_msg = f"Error al obtener scrobbles: {respuesta.status_code if respuesta else 'Sin respuesta'}"
@@ -868,7 +872,7 @@ def main(config):
     }
     
     try:
-        respuesta = obtener_con_reintentos('http://ws.audioscrobbler.com/2.0/', params)
+        respuesta = obtener_con_reintentos(LASTFM_API_URL, params)
         if respuesta and respuesta.status_code == 200:
             datos = respuesta.json()
             if 'recenttracks' in datos and 'track' in datos['recenttracks']:

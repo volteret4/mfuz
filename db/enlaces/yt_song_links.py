@@ -11,6 +11,10 @@ import os
 import sys
 import time
 import sqlite3
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from base.db_connection import apply_pragmas
 import requests
@@ -205,7 +209,7 @@ class DiscogsLinksModule:
             return self.cache[search_key]
             
         # Buscar la canción en Last.fm
-        url = f"https://ws.audioscrobbler.com/2.0/?method=track.getInfo&api_key={self.lastfm_api_key}&artist={quote_plus(artist)}&track={quote_plus(title)}&format=json"
+        url = f"{LASTFM_API_URL}?method=track.getInfo&api_key={self.lastfm_api_key}&artist={quote_plus(artist)}&track={quote_plus(title)}&format=json"
         result = self.api_request(url, service="Last.fm API")
         
         if not result or isinstance(result, str):

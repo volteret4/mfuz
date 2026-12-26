@@ -1,6 +1,9 @@
 # submodules/lastfm/lastfm_manager.py
 import sys
 import os
+# Last.fm exige cuenta Pro desde dic. 2026 (error 33): por defecto, lastfm-compat (tumtumpa, en
+# pepecono), que imita su API sobre ListenBrainz/MusicBrainz/Cover Art Archive y no pide clave.
+LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
 import json
 import requests
 import logging
@@ -92,7 +95,7 @@ class LastFMManager:
         
         try:
             # Build API URL
-            url = "http://ws.audioscrobbler.com/2.0/"
+            url = LASTFM_API_URL
             params = {
                 "method": "user.gettopartists",
                 "user": self.lastfm_username,
