@@ -1317,7 +1317,7 @@ class MusicLinksManager:
                 'format': 'json'
             }
             
-            response = requests.get(LASTFM_API_URL, params=params, timeout=30)
+            response = requests.get(LASTFM_API_URL, params=params, timeout=120)  # puede esperar turno en mb_proxy
             
             if response.status_code == 200:
                 data = response.json()
@@ -2045,7 +2045,7 @@ class MusicLinksManager:
                 'lang': lang
             }
             
-            response = requests.get(LASTFM_API_URL, params=params, timeout=30)
+            response = requests.get(LASTFM_API_URL, params=params, timeout=120)  # puede esperar turno en mb_proxy
             
             if response.status_code == 200:
                 data = response.json()
