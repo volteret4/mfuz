@@ -66,8 +66,8 @@ if EN_SERVIDOR:
 else:
     SNAPSHOT = ROOT / "db/sqlite/sync/musica_local.sqlite"
 # Despliega la instantánea en la ruta que montan :ro los contenedores de tumtumpa
-DEPLOY = Path.home() / "Scripts/mfuzz_db_deploy.sh"
-DEPLOY_LOG = Path.home() / "Scripts/.content/logs/mfuzz_db_deploy.log"
+DEPLOY = ROOT / "mfuzz_db_deploy.sh"
+DEPLOY_LOG = LOGS / "mfuzz_db_deploy.log"
 # En el PC: mtime de la última instantánea instalada en DB
 INSTALADA = ROOT / "db/sqlite/.instantanea_instalada"
 SALIDA_REMOTA = "db/sqlite/logs/remoto.out"
