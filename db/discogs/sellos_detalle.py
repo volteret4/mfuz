@@ -16,7 +16,7 @@ Se marca labels.detalle_checked (y labels.discogs_id) y no se repite hasta pasad
 ya bajó la pestaña «Sello» de Infobar NG en el PC, se importan primero sin gastar
 peticiones a Discogs.
 
-Lo lee ~/Scripts/Musica/deadbeef/sello.py (pestaña «Sello» de DeaDBeeF).
+Lo lee Deadbeef_DarkOne4Mod/infobar/sello.py (pestaña «Sello» de DeaDBeeF).
 
 Config (config_database_creator.json, sección "discogs/sellos_detalle"):
   limite           sellos por ejecución (15 por defecto, ~1 min cada uno; 0 = todos)
