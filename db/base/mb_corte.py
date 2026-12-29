@@ -14,6 +14,9 @@ seguidos se deja de llamar a MusicBrainz hasta que acabe la ejecución.
     corte.sin_respuesta → consultas de este hilo que no se pudieron hacer. Si
                           crece durante una búsqueda, que no haya resultado no
                           significa que no exista: hay que dejarla pendiente
+
+Sirve para otro servicio con CorteMB(nombre="…"): lastfm-compat también depende
+de mb_proxy y agota el timeout en cada consulta cuando el proxy está saturado.
 """
 import http.client
 import logging
@@ -28,7 +31,8 @@ logger = logging.getLogger(__name__)
 
 
 class CorteMB:
-    def __init__(self, max_fallos=MAX_FALLOS, timeout=TIMEOUT):
+    def __init__(self, max_fallos=MAX_FALLOS, timeout=TIMEOUT, nombre="MusicBrainz"):
+        self.nombre = nombre
         self.max_fallos = max_fallos
         self.timeout = timeout
         self.fallos = 0
@@ -56,13 +60,13 @@ class CorteMB:
             self.fallos += 1
             if self.fallos >= self.max_fallos and not self.abierto:
                 self.abierto = True
-                logger.warning(f"MusicBrainz no responde ({self.fallos} fallos seguidos, el último: {motivo}): "
+                logger.warning(f"{self.nombre} no responde ({self.fallos} fallos seguidos, el último: {motivo}): "
                                "no se le consulta más en esta ejecución")
 
     def get(self, url, **kw) -> requests.Response:
         """requests.get con timeout; lanza ConnectionError si el corte está abierto."""
         if not self._comprobar():
-            raise requests.ConnectionError("MusicBrainz no responde: consulta omitida")
+            raise requests.ConnectionError(f"{self.nombre} no responde: consulta omitida")
         kw.setdefault("timeout", self.timeout)
         try:
             r = requests.get(url, **kw)
