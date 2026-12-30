@@ -353,26 +353,13 @@ class LastFMAuthManager:
             return []
     
     def love_track(self, artist_name, track_name):
-        """
-        Love a track on LastFM.
-        
-        Args:
-            artist_name (str): Name of the artist
-            track_name (str): Name of the track
-            
-        Returns:
-            bool: True if successful, False otherwise
-        """
-        if not self.is_authenticated():
-            self.logger.error("Authentication required to love tracks")
-            return False
-            
+        """Marca una canción como favorita en ListenBrainz (en Last.fm es de pago). True si se ha marcado."""
+        from tools import listenbrainz_favoritos
         try:
-            track = self.network.get_track(artist_name, track_name)
-            track.love()
+            listenbrainz_favoritos.marcar(artist_name, track_name)
             self.logger.info(f"Loved track: {artist_name} - {track_name}")
             return True
-        except Exception as e:
+        except listenbrainz_favoritos.ErrorFavoritos as e:
             self.logger.error(f"Error loving track: {e}")
             return False
     

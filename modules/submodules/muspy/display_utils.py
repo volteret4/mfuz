@@ -399,6 +399,8 @@ class DisplayManager:
             count_label.setText(f"Showing {len(loved_tracks)} loved tracks for {self.lastfm_username}")
 
         # Configure table
+        table.setColumnCount(5)  # la del .ui no trae la de acciones, y sus botones no se veían
+        table.setHorizontalHeaderItem(4, QTableWidgetItem("Acciones"))
         table.setRowCount(len(loved_tracks))
         table.setSortingEnabled(False)  # Disable sorting while updating
 
@@ -472,6 +474,11 @@ class DisplayManager:
             follow_button.setProperty("artist_name", artist_name)
             follow_button.clicked.connect(lambda checked, a=artist_name: self.lastfm_manager.add_lastfm_artist_to_muspy(a))
             actions_layout.addWidget(follow_button)
+
+            unlove_button = QPushButton("Quitar favorita")
+            unlove_button.clicked.connect(
+                lambda checked, a=artist_name, t=track_name: self.lastfm_manager.unlove_lastfm_track(a, t))
+            actions_layout.addWidget(unlove_button)
 
             table.setCellWidget(i, 4, actions_widget)
 

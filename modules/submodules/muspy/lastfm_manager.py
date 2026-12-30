@@ -1047,79 +1047,22 @@ class LastFMManager:
             self.ui_callback.append(error_msg)
             self.logger.error(error_msg, exc_info=True)
  
-    def unlove_lastfm_track(self, index):
-        """
-        Remove a track from Last.fm loved tracks
-        
-        Args:
-            index (int): Index of the track in the loved_tracks_list
-        """
-        if not hasattr(self, 'loved_tracks_list') or index >= len(self.loved_tracks_list):
-            QMessageBox.warning(self.parent, "Error", "Track information not available")
+    def unlove_lastfm_track(self, artist_name, track_name):
+        """Quita una canción de favoritas en ListenBrainz (en Last.fm es de pago), previa confirmación."""
+        from tools import listenbrainz_favoritos
+        reply = QMessageBox.question(
+            self.parent, "Quitar de favoritas", f"¿Quitar «{track_name}» de {artist_name} de tus favoritas?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if reply != QMessageBox.StandardButton.Yes:
             return
-            
-        if not self.lastfm_auth.is_authenticated():
-            # Need to authenticate for write operations
-            reply = QMessageBox.question(
-                self.parent,
-                "Authentication Required",
-                "To remove a track from your loved tracks, you need to authenticate with Last.fm. Proceed?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-            )
-            
-            if reply == QMessageBox.StandardButton.Yes:
-                # Prompt for password
-                password, ok = QInputDialog.getText(
-                    self,
-                    "Last.fm Password",
-                    f"Enter password for {self.lastfm_username}:",
-                    QLineEdit.EchoMode.Password
-                )
-                
-                if ok and password:
-                    # Try to authenticate
-                    self.lastfm_auth.password = password
-                    if not self.lastfm_auth.authenticate():
-                        QMessageBox.warning(self.parent, "Authentication Failed", "Could not authenticate with Last.fm")
-                        return
-                else:
-                    return  # Canceled
-            else:
-                return  # Declined authentication
-        
-        # Now we should be authenticated
         try:
-            # Get the track from our list
-            loved_track = self.loved_tracks_list[index]
-            track = loved_track.track
-            
-            # Confirm with user
-            reply = QMessageBox.question(
-                self.parent,
-                "Confirm Unlove",
-                f"Remove '{track.title}' by {track.artist.name} from your loved tracks?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-            )
-            
-            if reply == QMessageBox.StandardButton.Yes:
-                # Try to unlove the track
-                network = self.lastfm_auth.get_network()
-                if network:
-                    track.unlove()
-                    
-                    # Show success message
-                    QMessageBox.information(self.parent, "Success", "Track removed from loved tracks")
-                    
-                    # Refresh the list
-                    self.show_lastfm_loved_tracks()
-                else:
-                    QMessageBox.warning(self.parent, "Error", "Could not connect to Last.fm")
-        except Exception as e:
-            error_msg = f"Error removing track from loved tracks: {e}"
-            QMessageBox.warning(self.parent, "Error", error_msg)
-            self.logger.error(error_msg, exc_info=True)
-
-
+            listenbrainz_favoritos.quitar(artist_name, track_name)
+        except listenbrainz_favoritos.ErrorFavoritos as e:
+            QMessageBox.warning(self.parent, "Error", str(e))
+            self.logger.error(f"Error removing track from loved tracks: {e}")
+            return
+        self.show_lastfm_loved_tracks(use_cached=False)
 
     def show_track_context_menu(self, position):
         """
@@ -1143,10 +1086,6 @@ class LastFMManager:
                 artist_name = match.group(1)
                 track_name = match.group(2)
                 
-                # Get the index
-                index_match = re.search(r'^(\d+)', line_text)
-                track_index = int(index_match.group(1)) - 1 if index_match else -1
-                
                 # Create context menu
                 menu = QMenu(self)
                 
@@ -1156,8 +1095,7 @@ class LastFMManager:
                 add_artist_muspy_action = QAction(f"Add {artist_name} to Muspy", self)
                 
                 # Connect actions
-                if track_index >= 0 and hasattr(self, 'loved_tracks_list') and track_index < len(self.loved_tracks_list):
-                    unlove_action.triggered.connect(lambda: self.unlove_lastfm_track(track_index))
+                unlove_action.triggered.connect(lambda: self.unlove_lastfm_track(artist_name, track_name))
                 search_action.triggered.connect(lambda: self.search_track(artist_name, track_name))
                 add_artist_muspy_action.triggered.connect(lambda: self.add_lastfm_artist_to_muspy(artist_name))
                 
