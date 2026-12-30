@@ -47,6 +47,9 @@ TIMEOUT = 20
 FUENTES = ("discogs", "musicbrainz", "lastfm")
 # Pausa entre peticiones a cada servicio (Discogs: 60/min con token; MusicBrainz: 1/s)
 PAUSA = {"discogs": 1.1, "musicbrainz": 1.1, "lastfm": 0.25}
+# Consultas seguidas sin respuesta tras las que un servicio se deja hasta la próxima ejecución:
+# sin este tope, con el servicio saturado cada álbum gasta de 20 s (timeout) a 3 min (reintentos)
+MAX_FALLOS = 5
 # Etiquetas de Last.fm que no son géneros
 LASTFM_RUIDO = re.compile(r"^(albums? i own|favou?rites?|seen live|my |\d{2,4}s?$|best of|awesome|amazing|"
                           r"love|beautiful|cool|great|vinyl|cd$|owned|to listen|check out|boring|overrated|meh|shit|crap|emo$|\w+ records$)", re.I)
@@ -84,6 +87,7 @@ class Generos:
         self.session = requests.Session()
         self.session.headers["User-Agent"] = USER_AGENT
         self.ultima = {}
+        self.fallos = {}
 
         self.conn = sqlite3.connect(self.db_path)
         apply_pragmas(self.conn)
@@ -98,6 +102,17 @@ class Generos:
         self.conn.commit()
 
     def _get(self, servicio, url, **kw):
+        """JSON de la respuesta, None si no existe (404) o ERROR. Tras MAX_FALLOS
+        errores seguidos, ERROR sin consultar: la fuente queda pendiente."""
+        if self.fallos.get(servicio, 0) >= MAX_FALLOS:
+            return ERROR
+        r = self._pedir(servicio, url, **kw)
+        self.fallos[servicio] = self.fallos.get(servicio, 0) + 1 if r is ERROR else 0
+        if self.fallos[servicio] == MAX_FALLOS:
+            logger.warning(f"{servicio} no responde ({MAX_FALLOS} fallos seguidos): no se consulta más en esta ejecución")
+        return r
+
+    def _pedir(self, servicio, url, **kw):
         espera = PAUSA[servicio] - (time.monotonic() - self.ultima.get(servicio, 0))
         if espera > 0:
             time.sleep(espera)

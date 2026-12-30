@@ -58,6 +58,8 @@ from base.discos import (normalizar, discogs_es_el_disco, creditos_discogs, url_
 from base.mb_corte import CorteMB
 CORTE_MB = CorteMB()  # si MusicBrainz no responde, se deja de consultar en esta ejecución
 CORTE_MB.instalar_en_musicbrainzngs()
+# lastfm-compat puede esperar turno en mb_proxy: 120 s, y tras 5 fallos seguidos se deja
+CORTE_LASTFM = CorteMB(max_fallos=5, timeout=120, nombre="Last.fm")
 MB_WS = os.environ.get("MB_BASE_URL", "http://127.0.0.1:8800/ws/2")  # mb_proxy (~/gits/pollo/mb_proxy)
 
 
@@ -680,6 +682,7 @@ class MusicLinksManager:
         """
         artist_id, artist_name, current_data = item
         sin_respuesta = CORTE_MB.sin_respuesta
+        sin_lastfm = CORTE_LASTFM.sin_respuesta
         try:
             # Discogs: url + aliases + member_of
             discogs_url = current_data.get('discogs_url')
@@ -749,6 +752,9 @@ class MusicLinksManager:
             if CORTE_MB.sin_respuesta != sin_respuesta:
                 # Con un resultado, el checkpoint lo daría por hecho para siempre
                 self.logger.warning(f"MusicBrainz no respondió para {artist_name}: queda pendiente")
+                return None
+            if CORTE_LASTFM.sin_respuesta != sin_lastfm:
+                self.logger.warning(f"Last.fm no respondió para {artist_name}: queda pendiente")
                 return None
 
             return {
@@ -1027,6 +1033,7 @@ class MusicLinksManager:
                     current_data = dict(zip(cols_actuales, result or [None] * len(cols_actuales)))
 
                     # ===== LASTFM =====
+                    sin_lastfm = CORTE_LASTFM.sin_respuesta
                     if self.lastfm_enabled and (current_data['lastfm_url'] is None or force_update):
                         try:
                             # Be explicit about function name to avoid mismatches
@@ -1112,8 +1119,9 @@ class MusicLinksManager:
                         links_updated = coalesce(?, links_updated)
                         WHERE id = ?
                     """
-                    # Si MusicBrainz no respondió, no se da por intentado
-                    mb_pendiente = musicbrainz_url is None and CORTE_MB.sin_respuesta != sin_respuesta
+                    # Si MusicBrainz o Last.fm no respondieron, no se da por intentado
+                    pendiente = ((musicbrainz_url is None and CORTE_MB.sin_respuesta != sin_respuesta)
+                                 or (lastfm_url is None and CORTE_LASTFM.sin_respuesta != sin_lastfm))
                     
                     # Use the values that were set earlier, this ensures we don't overwrite existing data
                     c.execute(update_query, (
@@ -1126,7 +1134,7 @@ class MusicLinksManager:
                         mastering_engineers, 
                         credits, 
                         lastfm_url, 
-                        None if mb_pendiente else datetime.now(),
+                        None if pendiente else datetime.now(),
                         album_id
                     ))
                     conn.commit()
@@ -1317,7 +1325,7 @@ class MusicLinksManager:
                 'format': 'json'
             }
             
-            response = requests.get(LASTFM_API_URL, params=params, timeout=120)  # puede esperar turno en mb_proxy
+            response = CORTE_LASTFM.get(LASTFM_API_URL, params=params)
             
             if response.status_code == 200:
                 data = response.json()
@@ -1337,7 +1345,9 @@ class MusicLinksManager:
                 return None
 
         except Exception as e:
-            self.logger.error(f"Error obteniendo URL de álbum de Last.fm: {str(e)}")
+            # Con el corte abierto ya se avisó una vez: no repetirlo como error por cada álbum
+            nivel = logging.WARNING if CORTE_LASTFM.abierto else logging.ERROR
+            self.logger.log(nivel, f"Error obteniendo URL de álbum de Last.fm: {str(e)}")
             return None
 
         finally:
@@ -2045,7 +2055,7 @@ class MusicLinksManager:
                 'lang': lang
             }
             
-            response = requests.get(LASTFM_API_URL, params=params, timeout=120)  # puede esperar turno en mb_proxy
+            response = CORTE_LASTFM.get(LASTFM_API_URL, params=params)
             
             if response.status_code == 200:
                 data = response.json()
@@ -2109,7 +2119,8 @@ class MusicLinksManager:
                 return None
 
         except Exception as e:
-            self.logger.error(f"Error obteniendo información de Last.fm para {artist_name}: {str(e)}")
+            nivel = logging.WARNING if CORTE_LASTFM.abierto else logging.ERROR
+            self.logger.log(nivel, f"Error obteniendo información de Last.fm para {artist_name}: {str(e)}")
             return None
 
 
