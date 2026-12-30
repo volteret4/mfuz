@@ -6,6 +6,7 @@ from pathlib import Path
 # Import LastFM-related modules
 try:
     import pylast
+    from tools import lastfm_sustituto   # leer de Last.fm es de pago: se lee de lastfm_compat
     PYLAST_AVAILABLE = True
 except ImportError:
     PYLAST_AVAILABLE = False
@@ -102,13 +103,9 @@ class LastFMAuthManager:
                 network_params["api_secret"] = self.api_secret
             if self.username:
                 network_params["username"] = self.username
-            if self.password and self.api_secret:
-                # Password hash is only used when we need to authenticate
-                import hashlib
-                password_hash = pylast.md5(self.password)
-                network_params["password_hash"] = password_hash
             
-            self.network = pylast.LastFMNetwork(**network_params)
+            # Sin contraseña: la sesión solo hace falta para escribir y la pide authenticate()
+            self.network = lastfm_sustituto.red(**network_params)
             self.logger.info("LastFM network initialized successfully")
             
             # If we have a stored session key, set it

@@ -329,8 +329,8 @@ class LastFMManager:
         
         try:
             # Get LastFM network - using direct pylast approach for reliability
-            import pylast
-            network = pylast.LastFMNetwork(
+            from tools import lastfm_sustituto
+            network = lastfm_sustituto.red(
                 api_key=self.lastfm_api_key,
                 api_secret=self.lastfm_api_secret
             )
@@ -370,12 +370,7 @@ class LastFMManager:
                 }
                 
                 # Try to get album info if available
-                try:
-                    album = track.track.get_album()
-                    if album:
-                        track_dict['album'] = album.title
-                except:
-                    track_dict['album'] = ""
+                track_dict['album'] = lastfm_sustituto.album_de(track.track)
                     
                 serializable_tracks.append(track_dict)
             
@@ -471,7 +466,8 @@ class LastFMManager:
                 
                 # Use the alternative method - first get the top artists
                 import pylast
-                network = pylast.LastFMNetwork(
+                from tools import lastfm_sustituto
+                network = lastfm_sustituto.red(
                     api_key=self.lastfm_api_key,
                     api_secret=self.lastfm_api_secret
                 )
@@ -1232,13 +1228,8 @@ class LastFMManager:
             table.setItem(i, 1, track_item)
             
             # Set album column (might be empty)
-            album_name = ""
-            try:
-                album = track.get_album()
-                if album:
-                    album_name = album.title
-            except:
-                pass
+            from tools import lastfm_sustituto
+            album_name = lastfm_sustituto.album_de(track)
             album_item = QTableWidgetItem(album_name)
             table.setItem(i, 2, album_item)
             

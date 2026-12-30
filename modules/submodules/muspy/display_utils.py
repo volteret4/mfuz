@@ -412,13 +412,8 @@ class DisplayManager:
                 track_name = track.title
 
                 # Get album if available
-                album_name = ""
-                try:
-                    album = track.get_album()
-                    if album:
-                        album_name = album.title
-                except:
-                    pass
+                from tools import lastfm_sustituto
+                album_name = lastfm_sustituto.album_de(track)
 
                 # Get date if available
                 date_text = ""

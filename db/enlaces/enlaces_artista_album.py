@@ -37,7 +37,6 @@ import lxml
 LASTFM_API_URL = os.environ.get("LASTFM_API_URL", "http://192.168.1.133:8770/2.0/")
 
 # APIs específicas
-import pylast
 import musicbrainzngs
 musicbrainzngs.set_hostname(os.environ.get("MB_PROXY", "127.0.0.1:8800"), use_https=False)  # mb_proxy
 musicbrainzngs.set_rate_limit(False)  # el ritmo lo pone mb_proxy
@@ -301,21 +300,14 @@ class MusicLinksManager:
             try:
                 lastfm_api_key = getattr(self, 'lastfm_api_key', None)
                 if lastfm_api_key:
-                    self.lastfm_network = pylast.LastFMNetwork(
-                        api_key=lastfm_api_key,
-                        username=getattr(self, 'lastfm_user', None)
-                    )
-                    self.lastfm_enabled =True
+                    self.lastfm_enabled = True   # se consulta por LASTFM_API_URL (lastfm_compat)
                     self.logger.info("Last.fm API initialized successfully")
                 else:
                     self.lastfm_enabled = False
-                    self.lastfm_network = None
                     self.logger.warning("Last.fm API key not found")
             except Exception as e:
-                self.lastfm_network = None
                 self.logger.error(f"Failed to initialize Last.fm API: {str(e)}")
         else:
-            self.lastfm_network = None
             self.lastfm_enabled = False
             self.logger.info("Last.fm service disabled")
 
