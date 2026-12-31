@@ -14,6 +14,8 @@ seguidos se deja de llamar a MusicBrainz hasta que acabe la ejecución.
     corte.sin_respuesta → consultas de este hilo que no se pudieron hacer. Si
                           crece durante una búsqueda, que no haya resultado no
                           significa que no exista: hay que dejarla pendiente
+    log.log(nivel_log(e), …) → WARNING si el fallo es del servicio (HTTP 5xx o
+                          consulta omitida por el corte), ERROR si es otra cosa
 
 Sirve para otro servicio con CorteMB(nombre="…"): lastfm-compat también depende
 de mb_proxy y agota el timeout en cada consulta cuando el proxy está saturado.
@@ -28,6 +30,20 @@ import requests
 TIMEOUT = 600    # mb_proxy responde 504 a los 580 s
 MAX_FALLOS = 3
 logger = logging.getLogger(__name__)
+
+
+def nivel_log(e) -> int:
+    """
+    Nivel con el que registrar una excepción de estas consultas. Que el servicio
+    esté caído no es un error del script (lo buscado queda pendiente y el corte
+    ya avisa una vez). Lo demás sí: proxy local parado, respuesta ilegible, bug…
+    """
+    return logging.WARNING if getattr(e, "servicio_caido", False) else logging.ERROR
+
+
+def _caido(e):
+    e.servicio_caido = True
+    return e
 
 
 class CorteMB:
@@ -66,7 +82,7 @@ class CorteMB:
     def get(self, url, **kw) -> requests.Response:
         """requests.get con timeout; lanza ConnectionError si el corte está abierto."""
         if not self._comprobar():
-            raise requests.ConnectionError(f"{self.nombre} no responde: consulta omitida")
+            raise _caido(requests.ConnectionError(f"{self.nombre} no responde: consulta omitida"))
         kw.setdefault("timeout", self.timeout)
         try:
             r = requests.get(url, **kw)
@@ -85,7 +101,7 @@ class CorteMB:
 
         def leer(opener, req, body=None, **_):
             if not self._comprobar():
-                raise mb.NetworkError("MusicBrainz no responde: consulta omitida")
+                raise _caido(mb.NetworkError("MusicBrainz no responde: consulta omitida"))
             try:
                 with opener.open(req, body, timeout=self.timeout) as f:
                     datos = f.read()
@@ -93,7 +109,7 @@ class CorteMB:
                 e.close()
                 if e.code >= 500:
                     self._mal(f"HTTP {e.code}")
-                    raise mb.NetworkError(f"HTTP {e.code}", e)
+                    raise _caido(mb.NetworkError(f"HTTP {e.code}", e))
                 self._bien()
                 if e.code == 401:
                     raise mb.AuthenticationError(cause=e)
