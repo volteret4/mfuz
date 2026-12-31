@@ -54,7 +54,7 @@ from base.db_connection import apply_pragmas
 from base.discos import (normalizar, discogs_es_el_disco, creditos_discogs, url_bandcamp,
                          leer_pagina_bandcamp, bandcamp_es_el_disco, parecido, artista_coincide,
                          UA_BANDCAMP)
-from base.mb_corte import CorteMB
+from base.mb_corte import CorteMB, nivel_log
 CORTE_MB = CorteMB()  # si MusicBrainz no responde, se deja de consultar en esta ejecución
 CORTE_MB.instalar_en_musicbrainzngs()
 # lastfm-compat puede esperar turno en mb_proxy: 120 s, y tras 5 fallos seguidos se deja
@@ -1212,7 +1212,7 @@ class MusicLinksManager:
                                         self.logger.warning(f"Invalid MusicBrainz response for album '{album_name}'")
                                 
                                 except Exception as mb_err:
-                                    self.logger.error(f"Error retrieving MusicBrainz data for album {album_name}: {str(mb_err)}")
+                                    self.logger.log(nivel_log(mb_err), f"Error retrieving MusicBrainz data for album {album_name}: {str(mb_err)}")
                                     # Still respect rate limiting on errors
                                     time.sleep(1.1)
                             
@@ -1618,7 +1618,7 @@ class MusicLinksManager:
             self.logger.debug(f"No MBID found for artist: {artist_name}")
             return None
         except Exception as e:
-            self.logger.error(f"MusicBrainz artist MBID search error for {artist_name}: {str(e)}")
+            self.logger.log(nivel_log(e), f"MusicBrainz artist MBID search error for {artist_name}: {str(e)}")
             # Add a sleep to respect rate limiting even on errors
             time.sleep(1.1)
             return None
@@ -1745,7 +1745,7 @@ class MusicLinksManager:
             self.logger.warning(f"No MBID found for album: {album_name} by {artist_name}")
             return None
         except Exception as e:
-            self.logger.error(f"MusicBrainz album MBID search error for {album_name}: {str(e)}")
+            self.logger.log(nivel_log(e), f"MusicBrainz album MBID search error for {album_name}: {str(e)}")
             # Add a sleep to respect rate limiting even on errors
             time.sleep(1.1)
             return None 
@@ -1895,7 +1895,7 @@ class MusicLinksManager:
             self.logger.warning(f"No recording MBID found for: {title} by {artist}")
             return None
         except Exception as e:
-            self.logger.error(f"MusicBrainz recording MBID search error for {title}: {str(e)}")
+            self.logger.log(nivel_log(e), f"MusicBrainz recording MBID search error for {title}: {str(e)}")
             # Add a sleep to respect rate limiting even on errors
             time.sleep(1.1)
             return None
@@ -2003,8 +2003,11 @@ class MusicLinksManager:
             return {'origin': None, 'formed_year': None, 'total_albums': None}
         
         except Exception as e:
-            # Loguear el error completo
-            self.logger.error(f"Error inesperado para {artist_name}: {traceback.format_exc()}")
+            if nivel_log(e) == logging.WARNING:  # MusicBrainz caído: sin traceback
+                self.logger.warning(f"MusicBrainz artist info error for {artist_name}: {e}")
+            else:
+                # Loguear el error completo
+                self.logger.error(f"Error inesperado para {artist_name}: {traceback.format_exc()}")
             return {'origin': None, 'formed_year': None, 'total_albums': None}
         finally:
             # Cerrar conexión de base de datos
@@ -2210,7 +2213,7 @@ class MusicLinksManager:
                 self._cache.set(('artist_url', artist_name), 'musicbrainz', url)
                 return url
             except Exception as e:
-                self.logger.error(f"MusicBrainz artist search error for {artist_name}: {str(e)}")
+                self.logger.log(nivel_log(e), f"MusicBrainz artist search error for {artist_name}: {str(e)}")
                 return None
     
     # Update the _get_musicbrainz_album_url function
@@ -2236,7 +2239,7 @@ class MusicLinksManager:
             
             return None
         except Exception as e:
-            self.logger.error(f"MusicBrainz album search error for {album_name} by {artist_name}: {str(e)}")
+            self.logger.log(nivel_log(e), f"MusicBrainz album search error for {album_name} by {artist_name}: {str(e)}")
             # Respect rate limiting
             time.sleep(1.1)
             return None
@@ -2259,7 +2262,7 @@ class MusicLinksManager:
                 recording_id = result['recording-list'][0]['id']
                 return f"https://musicbrainz.org/recording/{recording_id}"
         except Exception as e:
-            self.logger.error(f"MusicBrainz recording search error for {title}: {str(e)}")
+            self.logger.log(nivel_log(e), f"MusicBrainz recording search error for {title}: {str(e)}")
         
         return None
 
